@@ -1,7 +1,10 @@
 // wrangler.jsonc
 // Configuración de la API en Cloudflare Workers.
 {
-  "name": "malva-api",
+  // Igual que el nombre del Worker en el panel de Cloudflare
+  "name": "server-malva",
+  // Activa la dirección pública server-malva.<tu-subdominio>.workers.dev
+  "workers_dev": true,
   "main": "worker.js",
   "compatibility_date": "2026-12-22",
   // Permite usar módulos de Node (net, tls, http...) que necesitan Express y Mongoose
