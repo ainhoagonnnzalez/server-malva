@@ -6,6 +6,8 @@
   "compatibility_date": "2026-12-22",
   // Permite usar módulos de Node (net, tls, http...) que necesitan Express y Mongoose
   "compatibility_flags": ["nodejs_compat"],
+  // Tarea programada: todos los lunes a las 8:00 (hora UTC) ejecuta scheduled() de worker.js
+  "triggers": { "crons": ["0 8 * * 1"] },
   // Para ver los console.log en el panel de Cloudflare
   "observability": { "enabled": true }
 }
