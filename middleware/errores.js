@@ -13,6 +13,11 @@ function manejarErrores(error, req, res, next) {
     return res.status(400).json({ mensaje: error.message });
   }
 
+  // Un valor que tiene que ser único y ya existe (por ejemplo, el email)
+  if (error.code === 11000) {
+    return res.status(409).json({ mensaje: "Ese dato ya existe" });
+  }
+
   // Un id con formato incorrecto en la URL
   if (error.name === "CastError") {
     return res.status(400).json({ mensaje: "Id no válido" });

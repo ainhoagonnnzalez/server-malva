@@ -2,6 +2,7 @@
 // Todas las rutas empiezan por /api/clases (lo pone app.js)
 // El modelo llega en req.Clase (ver app.js): cada petición usa su propia conexión.
 const router = require("express").Router();
+const { necesitaSesion, soloAdmin } = require("../middleware/auth");
 
 // Orden de los días para que el horario salga de lunes a sábado
 const ORDEN_DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
@@ -40,7 +41,7 @@ router.get("/:id", async (req, res, next) => {
 });
 
 // POST /api/clases  → crear una clase
-router.post("/", async (req, res, next) => {
+router.post("/", necesitaSesion, soloAdmin, async (req, res, next) => {
   try {
     const nueva = await req.Clase.create(req.body);
     res.status(201).json(nueva);
@@ -50,7 +51,7 @@ router.post("/", async (req, res, next) => {
 });
 
 // PUT /api/clases/:id  → editar una clase
-router.put("/:id", async (req, res, next) => {
+router.put("/:id", necesitaSesion, soloAdmin, async (req, res, next) => {
   try {
     const actualizada = await req.Clase.findByIdAndUpdate(req.params.id, req.body, {
       returnDocument: "after", // devuelve la clase ya cambiada
@@ -64,7 +65,7 @@ router.put("/:id", async (req, res, next) => {
 });
 
 // DELETE /api/clases/:id  → borrar una clase
-router.delete("/:id", async (req, res, next) => {
+router.delete("/:id", necesitaSesion, soloAdmin, async (req, res, next) => {
   try {
     const borrada = await req.Clase.findByIdAndDelete(req.params.id);
     if (!borrada) return res.status(404).json({ mensaje: "Clase no encontrada" });
@@ -74,9 +75,15 @@ router.delete("/:id", async (req, res, next) => {
   }
 });
 
-// POST /api/clases/:id/reservar  → ocupar una plaza
-router.post("/:id/reservar", async (req, res, next) => {
+// POST /api/clases/:id/reservar  → ocupar una plaza (hace falta haber iniciado sesión)
+// El pago no se hace aquí: se paga en el centro el día de la clase.
+router.post("/:id/reservar", necesitaSesion, async (req, res, next) => {
   try {
+    const usuaria = req.usuaria._id;
+
+    const yaReservada = await req.Reserva.exists({ usuaria, clase: req.params.id });
+    if (yaReservada) return res.status(409).json({ mensaje: "Ya tienes plaza en esta clase" });
+
     // Solo suma 1 si todavía quedan plazas. Se hace en una sola operación
     // para que dos personas no se queden con la última plaza a la vez.
     const clase = await req.Clase.findOneAndUpdate(
@@ -92,7 +99,16 @@ router.post("/:id/reservar", async (req, res, next) => {
       return res.status(409).json({ mensaje: "No quedan plazas en esta clase" });
     }
 
-    res.json(clase);
+    try {
+      const reserva = await req.Reserva.create({ usuaria, clase: clase._id });
+      res.status(201).json({ clase, reserva });
+    } catch (error) {
+      // Si no se ha podido guardar la reserva (por ejemplo, doble clic muy rápido),
+      // devolvemos la plaza para que el contador no quede mal
+      await req.Clase.updateOne({ _id: clase._id }, { $inc: { plazasOcupadas: -1 } });
+      if (error.code === 11000) return res.status(409).json({ mensaje: "Ya tienes plaza en esta clase" });
+      throw error;
+    }
   } catch (error) {
     next(error);
   }

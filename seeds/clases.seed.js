@@ -4,6 +4,8 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
 const Clase = require("../models/Clase.model");
+const Usuaria = require("../models/Usuaria.model");
+const Reserva = require("../models/Reserva.model");
 
 const clases = [
   { nombre: "Reformer Esencial", tipo: "Reformer", nivel: "Inicial", dia: "lunes", hora: "09:00", instructora: "Laia", plazasTotales: 8, plazasOcupadas: 5,
@@ -31,9 +33,17 @@ const clases = [
 async function sembrar() {
   try {
     await mongoose.connect(process.env.MONGODB_URI);
+    // Las clases nuevas tienen otros ids: las reservas antiguas ya no sirven
+    await Reserva.deleteMany({});
     await Clase.deleteMany({});
     const creadas = await Clase.insertMany(clases);
     console.log(`${creadas.length} clases creadas`);
+
+    // Crea los índices (email único, una reserva por clase y usuaria).
+    // La API no los crea en cada petición para ir más rápido.
+    await Usuaria.syncIndexes();
+    await Reserva.syncIndexes();
+    console.log("Índices listos");
   } catch (error) {
     console.error("Error al crear las clases:", error.message);
   } finally {

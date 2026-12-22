@@ -6,6 +6,8 @@ const express = require("express");
 const cors = require("cors");
 const conectarDB = require("./db");
 const clasesRoutes = require("./routes/clases.routes");
+const authRoutes = require("./routes/auth.routes");
+const reservasRoutes = require("./routes/reservas.routes");
 const { noEncontrado, manejarErrores } = require("./middleware/errores");
 
 const app = express();
@@ -20,12 +22,14 @@ app.get("/api", (req, res) => {
 });
 
 // Antes de las rutas que usan la base de datos: abrimos una conexión para esta
-// petición y dejamos el modelo en req.Clase para que lo usen las rutas.
+// petición y dejamos los modelos en req.Clase, req.Usuaria y req.Reserva.
 // Cuando la respuesta se ha enviado, cerramos la conexión.
 app.use(async (req, res, next) => {
   try {
-    const { conexion, Clase } = await conectarDB();
+    const { conexion, Clase, Usuaria, Reserva } = await conectarDB();
     req.Clase = Clase;
+    req.Usuaria = Usuaria;
+    req.Reserva = Reserva;
     res.on("finish", () => conexion.close());
     next();
   } catch (error) {
@@ -35,6 +39,8 @@ app.use(async (req, res, next) => {
 
 // Rutas de la API
 app.use("/api/clases", clasesRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/reservas", reservasRoutes);
 
 // Siempre al final: 404 y errores
 app.use(noEncontrado);
