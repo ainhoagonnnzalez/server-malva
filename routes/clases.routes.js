@@ -1,0 +1,101 @@
+// routes/clases.routes.js
+// Todas las rutas empiezan por /api/clases (lo pone app.js)
+const router = require("express").Router();
+const Clase = require("../models/Clase.model");
+
+// Orden de los días para que el horario salga de lunes a sábado
+const ORDEN_DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+// GET /api/clases  → todas las clases
+// Filtros opcionales: /api/clases?dia=lunes&tipo=Reformer
+router.get("/", async (req, res, next) => {
+  try {
+    const filtro = {};
+    if (req.query.dia) filtro.dia = req.query.dia;
+    if (req.query.tipo) filtro.tipo = req.query.tipo;
+
+    const clases = await Clase.find(filtro);
+
+    clases.sort(
+      (a, b) =>
+        ORDEN_DIAS.indexOf(a.dia) - ORDEN_DIAS.indexOf(b.dia) ||
+        a.hora.localeCompare(b.hora)
+    );
+
+    res.json(clases);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// GET /api/clases/:id  → una clase
+router.get("/:id", async (req, res, next) => {
+  try {
+    const clase = await Clase.findById(req.params.id);
+    if (!clase) return res.status(404).json({ mensaje: "Clase no encontrada" });
+    res.json(clase);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST /api/clases  → crear una clase
+router.post("/", async (req, res, next) => {
+  try {
+    const nueva = await Clase.create(req.body);
+    res.status(201).json(nueva);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// PUT /api/clases/:id  → editar una clase
+router.put("/:id", async (req, res, next) => {
+  try {
+    const actualizada = await Clase.findByIdAndUpdate(req.params.id, req.body, {
+      returnDocument: "after", // devuelve la clase ya cambiada
+      runValidators: true, // aplica las reglas del modelo también al editar
+    });
+    if (!actualizada) return res.status(404).json({ mensaje: "Clase no encontrada" });
+    res.json(actualizada);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// DELETE /api/clases/:id  → borrar una clase
+router.delete("/:id", async (req, res, next) => {
+  try {
+    const borrada = await Clase.findByIdAndDelete(req.params.id);
+    if (!borrada) return res.status(404).json({ mensaje: "Clase no encontrada" });
+    res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST /api/clases/:id/reservar  → ocupar una plaza
+router.post("/:id/reservar", async (req, res, next) => {
+  try {
+    // Solo suma 1 si todavía quedan plazas. Se hace en una sola operación
+    // para que dos personas no se queden con la última plaza a la vez.
+    const clase = await Clase.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        $expr: { $lt: ["$plazasOcupadas", "$plazasTotales"] },
+      },
+      { $inc: { plazasOcupadas: 1 } },
+      { returnDocument: "after" }
+    );
+
+    if (!clase) {
+      return res.status(409).json({ mensaje: "No quedan plazas en esta clase" });
+    }
+
+    res.json(clase);
+  } catch (error) {
+    next(error);
+  }
+});
+
+module.exports = router;
