@@ -39,4 +39,7 @@ claseSchema.virtual("plazasLibres").get(function () {
   return this.plazasTotales - this.plazasOcupadas;
 });
 
+// Exportamos el modelo (para el seed, que usa la conexión normal)
+// y el esquema (para la API, que crea el modelo sobre la conexión de cada petición)
 module.exports = model("Clase", claseSchema);
+module.exports.claseSchema = claseSchema;

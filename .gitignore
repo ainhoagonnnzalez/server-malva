@@ -1,2 +1,9 @@
 node_modules
 .env
+
+# Cloudflare: variables locales y caché de wrangler
+.dev.vars
+.wrangler
+
+# Copia de seguridad local
+_antes_de_cloudflare/

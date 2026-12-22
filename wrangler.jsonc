@@ -1,0 +1,11 @@
+// wrangler.jsonc
+// Configuración de la API en Cloudflare Workers.
+{
+  "name": "malva-api",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-22",
+  // Permite usar módulos de Node (net, tls, http...) que necesitan Express y Mongoose
+  "compatibility_flags": ["nodejs_compat"],
+  // Para ver los console.log en el panel de Cloudflare
+  "observability": { "enabled": true }
+}

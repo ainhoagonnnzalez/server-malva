@@ -2,14 +2,14 @@
   "name": "server-malva",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "app.js",
   "scripts": {
-    "dev": "nodemon app.js",
-  "start": "node app.js",
-  "seed": "node seeds/clases.seed.js"
+    "dev": "nodemon server.js",
+    "start": "node server.js",
+    "seed": "node seeds/clases.seed.js",
+    "deploy": "wrangler deploy"
   },
   "keywords": [],
-  "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
